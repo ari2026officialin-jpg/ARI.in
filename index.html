@@ -1,0 +1,2952 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AQUA ROOT INNOVATOR — Smart IoT Balcony Irrigation & Micro-Climate Plant Care System for 6–8 potted plants with NodeMCU ESP8266, IP65 box, OLED robot UI, and Blynk SOS alerts.">
+    <meta property="og:title" content="AQUA ROOT INNOVATOR | Smart IoT Balcony Care">
+    <meta property="og:description" content="Automated drip care for 6–8 potted plants with capacitive soil sensing, anti-siphon pinhole, 3-day backup, and live smartphone alerts.">
+    <meta property="og:type" content="website">
+    <title>AQUA ROOT INNOVATOR | Smart IoT Balcony Irrigation</title>
+    <style>
+        :root {
+            --bg-main: #050c16;
+            --surface: rgba(13, 24, 41, 0.86);
+            --surface-2: rgba(20, 36, 61, 0.94);
+            --green: #22c55e;
+            --green-soft: #4ade80;
+            --sky: #0ea5e9;
+            --sky-soft: #38bdf8;
+            --amber: #fbbf24;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --line: rgba(148, 163, 184, 0.16);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text);
+            line-height: 1.65;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 14% 12%, rgba(34, 197, 94, 0.16), transparent 40%),
+                radial-gradient(circle at 86% 16%, rgba(14, 165, 233, 0.16), transparent 42%),
+                radial-gradient(circle at 50% 88%, rgba(34, 197, 94, 0.08), transparent 50%);
+        }
+
+        /* Respect Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        /* Animated Floating Leaves Layer */
+        .ambient-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .floater {
+            position: absolute;
+            font-size: 1.35rem;
+            opacity: 0.14;
+            animation: driftLeaf 14s infinite ease-in-out;
+        }
+
+        .f1 { top: 14%; left: 7%; animation-delay: 0s; }
+        .f2 { top: 28%; right: 8%; animation-delay: -4s; }
+        .f3 { top: 65%; left: 5%; animation-delay: -8s; }
+        .f4 { top: 75%; right: 10%; animation-delay: -11s; }
+
+        @keyframes driftLeaf {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-22px) rotate(12deg); }
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Scroll Reveal Utility */
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(18px) scale(0.985);
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal-item.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Top Strip */
+        .top-strip {
+            background: linear-gradient(90deg, #14532d, #0f172a, #0369a1);
+            color: #f0fdf4;
+            text-align: center;
+            padding: 0.52rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.35px;
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 900;
+            background: rgba(5, 12, 22, 0.88);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+            padding: 0.9rem 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .logo-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            color: #041017;
+            animation: badgePulse 3.5s infinite ease-in-out;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 12px rgba(74, 222, 128, 0.35); }
+            50% { box-shadow: 0 0 24px rgba(56, 189, 248, 0.55); }
+        }
+
+        .logo span {
+            background: linear-gradient(90deg, var(--green-soft), var(--sky-soft));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        nav {
+            display: flex;
+            gap: 1.4rem;
+            align-items: center;
+        }
+
+        nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        nav a:hover { color: #ffffff; }
+
+        .hamburger-btn {
+            display: none;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line);
+            color: #ffffff;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            font-size: 1.15rem;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mobile-drawer {
+            display: none;
+            position: sticky;
+            top: 66px;
+            z-index: 890;
+            background: rgba(7, 15, 28, 0.96);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+            padding: 1rem 6%;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .mobile-drawer.open { display: flex; animation: fadeUp 0.22s ease; }
+        .mobile-drawer a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.94rem;
+            padding: 0.35rem 0;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+        }
+
+        .btn-main {
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft));
+            color: #04131c;
+            font-weight: 800;
+            padding: 0.72rem 1.35rem;
+            border-radius: 11px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.88rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.2s;
+            box-shadow: 0 8px 24px rgba(34, 197, 94, 0.25);
+        }
+
+        .btn-main:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 12px 32px rgba(56, 189, 248, 0.38);
+        }
+
+        .btn-main:disabled, .btn-sec:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-sec {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-weight: 700;
+            padding: 0.72rem 1.35rem;
+            border-radius: 11px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.88rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.22s ease;
+        }
+
+        .btn-sec:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--green-soft);
+            transform: translateY(-2px);
+        }
+
+        /* Hero */
+        .hero {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 4.5rem 6% 3rem;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 2.8rem;
+            align-items: center;
+            animation: fadeUp 0.7s ease-out;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .kicker {
+            display: inline-block;
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            color: var(--green-soft);
+            padding: 0.32rem 0.92rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 1.1rem;
+        }
+
+        .hero h1 {
+            font-size: 2.95rem;
+            line-height: 1.14;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(90deg, var(--green-soft), var(--sky-soft));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 1.04rem;
+            margin-bottom: 1.8rem;
+            max-width: 580px;
+        }
+
+        .hero-btns {
+            display: flex;
+            gap: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 2rem;
+            margin-top: 2.2rem;
+            padding-top: 1.4rem;
+            border-top: 1px solid var(--line);
+            flex-wrap: wrap;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 1.32rem;
+            color: var(--sky-soft);
+        }
+
+        .stat small {
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        /* Visual Hero Card */
+        .visual-card {
+            background: linear-gradient(160deg, var(--surface), var(--surface-2));
+            border: 1px solid rgba(74, 222, 128, 0.28);
+            border-radius: 24px;
+            padding: 1.8rem;
+            box-shadow: 0 22px 52px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .visual-card:hover { transform: translateY(-4px); }
+
+        .visual-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.1rem;
+        }
+
+        .live-pill {
+            background: rgba(34, 197, 94, 0.16);
+            color: var(--green-soft);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+        }
+
+        .mini-screen-preview {
+            background: #050911;
+            border: 2px solid #1e293b;
+            border-radius: 14px;
+            padding: 1.1rem;
+            text-align: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .preview-eyes {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 0.5rem;
+            animation: heroEyeScan 3s infinite ease-in-out;
+        }
+
+        .p-eye {
+            width: 26px;
+            height: 26px;
+            background: var(--sky-soft);
+            border-radius: 6px;
+            box-shadow: 0 0 14px var(--sky-soft);
+            animation: heroEyeBlink 3.4s infinite;
+        }
+
+        @keyframes heroEyeBlink {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.08); }
+        }
+
+        @keyframes heroEyeScan {
+            0%, 100% { transform: translateX(0); }
+            30% { transform: translateX(-5px); }
+            70% { transform: translateX(5px); }
+        }
+
+        .feature-pills {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .f-pill {
+            background: rgba(6, 14, 24, 0.65);
+            border: 1px solid var(--line);
+            padding: 0.65rem 0.75rem;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            transition: border-color 0.2s;
+        }
+
+        .f-pill:hover { border-color: var(--sky-soft); }
+
+        /* NEEEV Problem-Solution Impact Strip */
+        .impact-strip-wrap {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 0 6% 1rem;
+        }
+
+        .impact-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.1rem;
+            background: linear-gradient(135deg, rgba(16, 30, 52, 0.88), rgba(7, 15, 28, 0.94));
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 20px;
+            padding: 1.35rem;
+        }
+
+        .impact-cell {
+            padding: 0.7rem 0.9rem;
+            border-radius: 14px;
+            background: rgba(5, 12, 22, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .impact-cell small {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--amber);
+            margin-bottom: 0.25rem;
+        }
+
+        .impact-cell strong {
+            display: block;
+            font-size: 0.96rem;
+            color: #ffffff;
+            margin-bottom: 0.2rem;
+        }
+
+        .impact-cell span {
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        /* Sections */
+        section.box-sec {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 4.2rem 6%;
+        }
+
+        .sec-head {
+            text-align: center;
+            max-width: 680px;
+            margin: 0 auto 2.6rem;
+        }
+
+        .sec-head h2 {
+            font-size: 2.1rem;
+            font-weight: 800;
+            margin-bottom: 0.45rem;
+        }
+
+        .sec-head p {
+            color: var(--muted);
+            font-size: 0.96rem;
+        }
+
+        /* WHY AQUA ROOT INNOVATOR (SHIMMER BENTO CARDS) */
+        .why-bento {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.35rem;
+        }
+
+        .why-card {
+            grid-column: span 4;
+            background: linear-gradient(155deg, rgba(15, 28, 48, 0.9), rgba(8, 16, 30, 0.95));
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 22px;
+            padding: 1.75rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .why-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--green-soft), var(--sky-soft));
+            opacity: 0.45;
+            transition: opacity 0.3s ease;
+        }
+
+        .why-card::after {
+            content: "";
+            position: absolute;
+            top: 0; left: -120%;
+            width: 80%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+        }
+
+        .why-card:hover::after { left: 140%; }
+        .why-card:hover::before { opacity: 1; }
+
+        .why-card:hover {
+            transform: translateY(-7px);
+            border-color: rgba(74, 222, 128, 0.5);
+            box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45), 0 0 24px rgba(34, 197, 94, 0.14);
+        }
+
+        .why-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.1rem;
+        }
+
+        .why-orb {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(14, 165, 233, 0.18));
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .why-card:hover .why-orb {
+            transform: scale(1.1) rotate(-5deg);
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+        }
+
+        .why-tag {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--sky-soft);
+            background: rgba(14, 165, 233, 0.12);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            border: 1px solid rgba(56, 189, 248, 0.22);
+        }
+
+        .why-card h3 {
+            font-size: 1.12rem;
+            margin-bottom: 0.5rem;
+            color: #ffffff;
+        }
+
+        .why-card p {
+            color: var(--muted);
+            font-size: 0.89rem;
+            line-height: 1.6;
+        }
+
+        /* BENTO HARDWARE & PLUMBING KIT INSPECTOR */
+        .bento-kit-grid {
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            gap: 1.6rem;
+            align-items: stretch;
+        }
+
+        .module-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .mod-item {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            padding: 0.95rem 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text);
+            transition: all 0.24s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .mod-item:hover {
+            background: var(--surface-2);
+            border-color: rgba(56, 189, 248, 0.45);
+            transform: translateX(4px);
+        }
+
+        .mod-item.active {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(14, 165, 233, 0.16));
+            border-color: var(--green-soft);
+            box-shadow: 0 10px 26px rgba(34, 197, 94, 0.18);
+            transform: translateX(6px);
+        }
+
+        .mod-left {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .mod-icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: rgba(6, 14, 24, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .mod-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: block;
+            color: #ffffff;
+        }
+
+        .mod-sub {
+            font-size: 0.77rem;
+            color: var(--muted);
+        }
+
+        .mod-pin-tag {
+            font-family: monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--sky-soft);
+            padding: 0.25rem 0.6rem;
+            border-radius: 7px;
+            white-space: nowrap;
+        }
+
+        .inspector-stage {
+            background: linear-gradient(155deg, rgba(13, 24, 41, 0.95), rgba(7, 15, 28, 0.98));
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            border-radius: 22px;
+            padding: 1.85rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+        }
+
+        .stage-anim-wrap { animation: stageSwap 0.32s ease; }
+
+        @keyframes stageSwap {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stage-top-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .stage-badge {
+            background: rgba(34, 197, 94, 0.16);
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            color: var(--green-soft);
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.28rem 0.75rem;
+            border-radius: 999px;
+        }
+
+        .stage-pin {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--sky-soft);
+            background: rgba(14, 165, 233, 0.12);
+            padding: 0.28rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .stage-hero-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .stage-big-ico {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(56, 189, 248, 0.18));
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            flex-shrink: 0;
+        }
+
+        .stage-desc {
+            color: #cbd5e1;
+            font-size: 0.94rem;
+            margin-bottom: 1.3rem;
+        }
+
+        .stage-highlights {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .hi-pill {
+            background: rgba(5, 12, 22, 0.75);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 0.75rem 0.85rem;
+        }
+
+        .hi-pill small { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 2px; }
+        .hi-pill strong { color: var(--sky-soft); font-size: 0.86rem; }
+
+        .stage-footer-bar {
+            padding-top: 1rem;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* TECHNICAL SPECIFICATIONS & PINOUT MATRIX */
+        .spec-filter-bar {
+            display: flex;
+            justify-content: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.8rem;
+        }
+
+        .spec-tab {
+            background: rgba(13, 24, 41, 0.85);
+            border: 1px solid var(--line);
+            color: var(--muted);
+            padding: 0.55rem 1.05rem;
+            border-radius: 999px;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .spec-tab:hover {
+            color: #ffffff;
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        .spec-tab.active {
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft));
+            color: #04131c;
+            border-color: transparent;
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
+        }
+
+        .circuit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .circuit-card {
+            background: linear-gradient(160deg, rgba(13, 24, 41, 0.92), rgba(7, 14, 26, 0.96));
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 18px;
+            padding: 1.45rem;
+            position: relative;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .circuit-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--sky-soft);
+            box-shadow: 0 14px 32px rgba(14, 165, 233, 0.16);
+        }
+
+        .circuit-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.85rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+        }
+
+        .circuit-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 0.98rem;
+            color: #ffffff;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green-soft);
+            box-shadow: 0 0 10px var(--green-soft);
+            animation: dotBlink 2s infinite;
+        }
+
+        @keyframes dotBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        .gpio-chip {
+            font-family: monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            background: rgba(34, 197, 94, 0.14);
+            color: var(--green-soft);
+            padding: 0.22rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+
+        .circuit-body {
+            color: #cbd5e1;
+            font-size: 0.89rem;
+            line-height: 1.6;
+        }
+
+        .pinout-quick-bar {
+            margin-top: 1.4rem;
+            background: rgba(13, 24, 41, 0.82);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            border-radius: 16px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .pinout-code {
+            font-family: monospace;
+            font-size: 0.78rem;
+            color: #7dd3fc;
+        }
+
+        /* FREQUENTLY ASKED QUESTIONS (GLOW RIBBON + RING) */
+        .faq-grid {
+            max-width: 920px;
+            margin: 0 auto;
+            display: grid;
+            gap: 1.05rem;
+        }
+
+        .faq-card {
+            background: linear-gradient(135deg, rgba(16, 30, 52, 0.92), rgba(7, 14, 26, 0.96));
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-left: 4px solid var(--sky-soft);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .faq-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(56, 189, 248, 0.48);
+            border-left-color: var(--green-soft);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .faq-card.open {
+            border-color: rgba(74, 222, 128, 0.55);
+            border-left-color: var(--green-soft);
+            box-shadow: 0 16px 36px rgba(34, 197, 94, 0.16), 0 0 22px rgba(56, 189, 248, 0.12);
+        }
+
+        .faq-trigger {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 1.25rem 1.45rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .faq-q-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .faq-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(56, 189, 248, 0.12);
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            color: var(--sky-soft);
+            font-family: monospace;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .faq-card.open .faq-num {
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft));
+            color: #04131c;
+            border-color: #bbf7d0;
+            box-shadow: 0 0 16px rgba(74, 222, 128, 0.45);
+        }
+
+        .faq-q-text {
+            font-size: 0.99rem;
+            font-weight: 700;
+            letter-spacing: 0.15px;
+        }
+
+        .faq-chevron {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--green-soft);
+            font-size: 1.15rem;
+            font-weight: 800;
+            flex-shrink: 0;
+            transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s, border-color 0.25s;
+        }
+
+        .faq-card.open .faq-chevron {
+            transform: rotate(135deg);
+            background: rgba(74, 222, 128, 0.2);
+            border-color: var(--green-soft);
+        }
+
+        .faq-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), padding 0.36s ease, opacity 0.3s ease;
+            padding: 0 1.45rem 0 4.45rem;
+            color: #cbd5e1;
+            font-size: 0.92rem;
+            line-height: 1.68;
+            opacity: 0;
+        }
+
+        .faq-card.open .faq-body {
+            max-height: 230px;
+            padding: 0.15rem 1.45rem 1.35rem 4.45rem;
+            opacity: 1;
+        }
+
+        /* ORDER & OFFICIAL DESK (DUAL GLOW CONSOLES) */
+        .desks-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 1.9rem;
+        }
+
+        .desk-panel {
+            background: linear-gradient(160deg, rgba(15, 29, 50, 0.94), rgba(7, 14, 26, 0.98));
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 24px;
+            padding: 1.85rem;
+            backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .desk-panel.delivery-panel::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--sky-soft), var(--green-soft));
+        }
+
+        .desk-panel.official-panel::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--green-soft), var(--amber));
+        }
+
+        .desk-panel:hover {
+            transform: translateY(-5px);
+            border-color: rgba(74, 222, 128, 0.45);
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+        }
+
+        .price-strip {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(14, 165, 233, 0.16));
+            border: 1px solid rgba(74, 222, 128, 0.38);
+            border-radius: 16px;
+            padding: 1.25rem 1.45rem;
+            margin-bottom: 1.35rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            box-shadow: inset 0 0 20px rgba(34, 197, 94, 0.08);
+        }
+
+        .old-p {
+            text-decoration: line-through;
+            color: #f87171;
+            font-weight: 700;
+            font-size: 0.92rem;
+        }
+
+        .new-p {
+            font-size: 2.3rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .field { margin-bottom: 0.95rem; }
+        .field label {
+            display: block;
+            font-size: 0.83rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 0.35rem;
+        }
+
+        .field input, .field select, .field textarea {
+            width: 100%;
+            padding: 0.74rem 0.85rem;
+            background: rgba(4, 10, 19, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 11px;
+            color: #ffffff;
+            font-size: 0.9rem;
+            transition: border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none;
+            border-color: var(--sky-soft);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+        }
+
+        .desk-note {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--sky-soft);
+            margin-top: 0.65rem;
+            display: block;
+            text-align: center;
+        }
+
+        .policy-link-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            text-decoration: underline;
+            font-size: 0.76rem;
+            cursor: pointer;
+            margin-top: 0.45rem;
+            display: inline-block;
+        }
+
+        .policy-link-btn:hover { color: #ffffff; }
+
+        .feedback-box {
+            margin-top: 0.9rem;
+            background: rgba(6, 14, 24, 0.9);
+            border: 1px solid rgba(74, 222, 128, 0.45);
+            border-radius: 12px;
+            padding: 0.85rem;
+            display: none;
+            font-size: 0.82rem;
+            color: #dcfce7;
+        }
+
+        .feedback-box.show { display: block; animation: fadeUp 0.25s ease; }
+        .feedback-pre {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #bae6fd;
+            background: rgba(2, 6, 14, 0.8);
+            padding: 0.55rem;
+            border-radius: 8px;
+            margin: 0.5rem 0;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        /* FOUNDING C-SUITE TEAM (ORBIT RING CARDS) */
+        .team-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 1.35rem;
+        }
+
+        .t-card {
+            background: linear-gradient(160deg, rgba(15, 28, 48, 0.92), rgba(7, 14, 26, 0.97));
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 20px;
+            padding: 1.65rem 1.1rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .t-card:hover {
+            transform: translateY(-7px) scale(1.015);
+            border-color: var(--sky-soft);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 22px rgba(56, 189, 248, 0.18);
+        }
+
+        .t-av-wrap {
+            position: relative;
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .t-av-wrap::before {
+            content: "";
+            position: absolute;
+            inset: -3px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft), var(--amber));
+            opacity: 0.55;
+            transition: transform 0.45s ease, opacity 0.3s ease;
+            z-index: 0;
+        }
+
+        .t-card:hover .t-av-wrap::before {
+            transform: rotate(90deg);
+            opacity: 1;
+        }
+
+        .t-av {
+            position: relative;
+            z-index: 1;
+            width: 56px;
+            height: 56px;
+            border-radius: 17px;
+            background: linear-gradient(135deg, var(--green-soft), var(--sky-soft));
+            color: #04131c;
+            font-weight: 800;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.25s ease;
+        }
+
+        .t-card:hover .t-av { transform: scale(1.06); }
+
+        .t-card h4 {
+            font-size: 1.05rem;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+
+        .t-role {
+            display: inline-block;
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.18), rgba(56, 189, 248, 0.18));
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--sky-soft);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            padding: 0.2rem 0.7rem;
+            border-radius: 999px;
+            margin: 0.3rem 0 0.45rem;
+        }
+
+        /* Footer */
+        footer {
+            background: #03070d;
+            border-top: 1px solid var(--line);
+            padding: 3rem 6% 1.8rem;
+            margin-top: 2rem;
+        }
+
+        .foot-grid {
+            max-width: 1220px;
+            margin: 0 auto 1.8rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 2rem;
+        }
+
+        footer h4 { color: #ffffff; margin-bottom: 0.6rem; font-size: 0.98rem; }
+        footer p { color: var(--muted); font-size: 0.84rem; margin-bottom: 0.4rem; }
+        footer a {
+            color: var(--green-soft);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            display: inline-block;
+        }
+
+        .foot-end {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.82rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        /* LEAF FLOATING BUTTON + BUBBLE BURST ANIMATION ON CLICK */
+        .fab-anchor {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 950;
+        }
+
+        .leaf-btn {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(135deg, var(--green-soft), var(--green));
+            color: #04160c;
+            border: 2px solid #bbf7d0;
+            border-radius: 4px 34px 4px 34px;
+            padding: 0.82rem 1.3rem;
+            font-weight: 800;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 12px 28px rgba(34, 197, 94, 0.45);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: fabPulse 2.8s infinite;
+        }
+
+        .leaf-btn:hover { transform: scale(1.07) rotate(-2deg); }
+        .leaf-btn:active { transform: scale(0.95); }
+
+        @keyframes fabPulse {
+            0%, 100% { box-shadow: 0 10px 26px rgba(34, 197, 94, 0.45); }
+            50% { box-shadow: 0 12px 36px rgba(74, 222, 128, 0.78); }
+        }
+
+        .bubble-pop {
+            position: fixed;
+            z-index: 2100;
+            pointer-events: none;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.88), rgba(56, 189, 248, 0.58) 55%, rgba(74, 222, 128, 0.28));
+            border: 1.5px solid rgba(186, 230, 253, 0.88);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.55), inset 0 0 6px rgba(255, 255, 255, 0.6);
+            animation: bubbleRise 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes bubbleRise {
+            0% {
+                opacity: 0.95;
+                transform: translate(0, 0) scale(0.45);
+            }
+            65% { opacity: 0.9; }
+            100% {
+                opacity: 0;
+                transform: translate(var(--bx, 0px), var(--by, -85px)) scale(1.25);
+            }
+        }
+
+        /* SEPARATE DEMO SCREEN & POLICY MODAL */
+        .demo-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(2, 6, 14, 0.92);
+            backdrop-filter: blur(10px);
+            display: none;
+            overflow-y: auto;
+            padding: 1.4rem;
+        }
+
+        .demo-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeUp 0.25s ease;
+        }
+
+        .demo-box {
+            width: 100%;
+            max-width: 1200px;
+            background: #0d1626;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 22px;
+            padding: 1.5rem;
+            margin: auto;
+        }
+
+        .policy-box {
+            width: 100%;
+            max-width: 640px;
+            background: #0d1626;
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            border-radius: 20px;
+            padding: 1.6rem;
+            margin: auto;
+        }
+
+        .demo-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 0.9rem;
+            margin-bottom: 1.1rem;
+            gap: 1rem;
+        }
+
+        .x-btn {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 0.48rem 0.95rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .sim-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            background: #142238;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.3rem;
+        }
+
+        .sim-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+
+        .moisture-slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            background: rgba(5, 12, 22, 0.7);
+            padding: 0.32rem 0.7rem;
+            border-radius: 8px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            font-size: 0.76rem;
+        }
+
+        .moisture-slider-wrap input[type="range"] {
+            width: 95px;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .s-btn {
+            background: #1e3252;
+            color: #f8fafc;
+            border: 1px solid #335282;
+            padding: 0.4rem 0.78rem;
+            border-radius: 7px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .s-btn:hover { background: #2a4773; }
+        .s-btn:active { transform: scale(0.96); }
+        .s-btn.red { border-color: #ef4444; color: #fca5a5; }
+        .s-btn.blue { border-color: #38bdf8; color: #bae6fd; }
+
+        .four-cols {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr 1fr 1fr;
+            gap: 1.1rem;
+        }
+
+        .col-card {
+            background: #080e1a;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .col-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 700;
+            margin-bottom: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Tank + Animated Water Ripple */
+        .tank-shell {
+            width: 118px;
+            height: 170px;
+            margin: 0.3rem auto;
+            border: 3px solid #64748b;
+            border-top: none;
+            border-radius: 0 0 15px 15px;
+            position: relative;
+            overflow: hidden;
+            background: rgba(30, 41, 59, 0.4);
+        }
+
+        .tank-lvl {
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 80%;
+            background: linear-gradient(180deg, #38bdf8, #0284c7);
+            transition: height 0.5s, background 0.3s;
+        }
+
+        .tank-lvl::before {
+            content: "";
+            position: absolute;
+            top: -5px; left: -25%;
+            width: 150%; height: 10px;
+            background: radial-gradient(ellipse at center, rgba(224, 242, 254, 0.75) 0%, transparent 72%);
+            animation: waterWave 2.2s infinite ease-in-out;
+        }
+
+        @keyframes waterWave {
+            0%, 100% { transform: translateX(-8%) scaleY(0.85); }
+            50% { transform: translateX(8%) scaleY(1.2); }
+        }
+
+        .fl-badge {
+            position: absolute;
+            left: 9px; bottom: 22%;
+            background: #facc15; color: #000;
+            font-size: 0.58rem; font-weight: 800;
+            padding: 2px 5px; border-radius: 4px; z-index: 2;
+        }
+
+        .pmp-badge {
+            position: absolute;
+            bottom: 6px; right: 10px;
+            background: #334155; color: #fff;
+            border: 1px solid #94a3b8;
+            font-size: 0.56rem; font-weight: 700;
+            padding: 5px 6px; border-radius: 4px; z-index: 2;
+        }
+
+        .pmp-on { background: #0284c7; border-color: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+
+        /* MINI AI ROBOT BOX & EXPRESSIVE SQUARE EYES OLED */
+        .box-body {
+            background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+            border: 4px solid #94a3b8;
+            border-radius: 16px;
+            padding: 0.9rem;
+            color: #0f172a;
+        }
+
+        .oled-box {
+            background: #050912;
+            border: 3px solid #1e293b;
+            border-radius: 10px;
+            height: 126px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 0.5rem;
+            box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.9);
+        }
+
+        .robot-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .sq-eyes {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            animation: moveEyes 2.6s infinite ease-in-out;
+        }
+
+        .sq-eye {
+            width: 32px;
+            height: 32px;
+            background: #38bdf8;
+            border-radius: 6px;
+            box-shadow: 0 0 14px #38bdf8;
+            animation: blinkEyes 3.1s infinite;
+            position: relative;
+            transition: background 0.25s, box-shadow 0.25s, transform 0.25s, border-radius 0.25s, height 0.25s;
+        }
+
+        .sq-eye::after {
+            content: "";
+            position: absolute;
+            top: 5px; left: 5px;
+            width: 7px; height: 7px;
+            background: #fff; border-radius: 2px;
+        }
+
+        /* Curious / Dry Soil Mood */
+        .robot-curious .sq-eye {
+            background: #fbbf24;
+            box-shadow: 0 0 14px #fbbf24;
+            animation: curiousTilt 1.1s infinite ease-in-out alternate;
+        }
+
+        @keyframes curiousTilt {
+            0% { transform: rotate(-4deg); }
+            100% { transform: rotate(5deg) translateY(-2px); }
+        }
+
+        /* Happy / Watering Robot Eyes */
+        .robot-happy .sq-eye {
+            background: #4ade80;
+            box-shadow: 0 0 16px #4ade80;
+            height: 22px;
+            border-radius: 12px 12px 4px 4px;
+            animation: happyBounce 0.65s infinite alternate;
+        }
+
+        /* Alert / SOS Robot Eyes */
+        .robot-sos .sq-eye {
+            background: #f87171;
+            box-shadow: 0 0 16px #ef4444;
+            animation: sosShake 0.35s infinite;
+        }
+
+        @keyframes happyBounce {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-4px); }
+        }
+
+        @keyframes sosShake {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(3px); }
+        }
+
+        @keyframes blinkEyes {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.08); }
+        }
+
+        @keyframes moveEyes {
+            0%, 100% { transform: translateX(0); }
+            30% { transform: translateX(-5px); }
+            70% { transform: translateX(5px); }
+        }
+
+        .robot-mouth {
+            margin-top: 6px;
+            font-family: monospace;
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #7dd3fc;
+        }
+
+        .robot-curious .robot-mouth { color: #fde68a; }
+        .robot-happy .robot-mouth { color: #4ade80; }
+        .robot-sos .robot-mouth { color: #fca5a5; }
+
+        .oled-txt {
+            width: 100%;
+            font-family: monospace;
+            color: #38bdf8;
+            font-size: 0.72rem;
+            line-height: 1.42;
+        }
+
+        .ctrl-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.4rem;
+            margin-top: 0.75rem;
+            text-align: center;
+        }
+
+        .c-cell {
+            background: #f1f5f9;
+            border: 1px solid #94a3b8;
+            border-radius: 7px;
+            padding: 0.35rem 0.15rem;
+        }
+
+        .c-cell span {
+            display: block;
+            font-size: 0.58rem;
+            font-weight: 800;
+            color: #334155;
+            margin-top: 3px;
+        }
+
+        .sw-pwr {
+            width: 40px; height: 22px;
+            background: #ef4444; color: #fff;
+            border: 2px solid #1e293b; border-radius: 4px;
+            font-size: 0.62rem; font-weight: 800; cursor: pointer;
+        }
+
+        .sw-pwr.on { background: #16a34a; }
+
+        .btn-rnd {
+            width: 24px; height: 24px;
+            border-radius: 50%; border: 2px solid #1e293b;
+            cursor: pointer;
+        }
+
+        .btn-rnd:active { transform: scale(0.9); }
+        .y-rnd { background: #eab308; }
+        .b-rnd { background: #0284c7; }
+
+        .pl-center { text-align: center; }
+        .hose-bar {
+            width: 78%; height: 5px;
+            background: #334155; margin: 0 auto 7px;
+            border-radius: 4px; position: relative; overflow: hidden;
+        }
+
+        .hose-bar.on::after {
+            content: "";
+            position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+            animation: runHose 0.8s linear infinite;
+        }
+
+        @keyframes runHose { 100% { left: 100%; } }
+
+        .drp { font-size: 1rem; height: 18px; opacity: 0; }
+        .drp.on { opacity: 1; animation: drpFall 0.6s infinite; }
+
+        @keyframes drpFall {
+            0% { transform: translateY(-3px); opacity: 1; }
+            100% { transform: translateY(9px); opacity: 0.2; }
+        }
+
+        .pl-ico { font-size: 3rem; line-height: 1; margin-bottom: -5px; transition: transform 0.3s; }
+        .pot-box {
+            width: 96px; height: 64px;
+            background: linear-gradient(180deg, #b45309, #78350f);
+            margin: 0 auto;
+            clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: #fef3c7; font-size: 0.68rem; font-weight: 700;
+        }
+
+        .app-box {
+            background: #020617;
+            border: 3px solid #334155;
+            border-radius: 18px;
+            padding: 0.75rem;
+        }
+
+        .sos-box {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            font-size: 0.65rem;
+            padding: 0.35rem;
+            border-radius: 7px;
+            margin-bottom: 0.45rem;
+            display: none;
+            font-weight: 700;
+        }
+
+        .a-line {
+            background: #1e293b;
+            padding: 0.45rem 0.6rem;
+            border-radius: 7px;
+            margin-bottom: 0.38rem;
+            display: flex; justify-content: space-between;
+            font-size: 0.74rem;
+        }
+
+        .a-line strong { color: #38bdf8; }
+
+        @media (max-width: 960px) {
+            .hero, .desks-grid, .bento-kit-grid, .impact-grid { grid-template-columns: 1fr; }
+            .why-card { grid-column: span 6; }
+            .four-cols { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 640px) {
+            .why-card { grid-column: span 12; }
+            .four-cols, .circuit-grid { grid-template-columns: 1fr; }
+            .stage-highlights { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.15rem; }
+            .faq-body, .faq-card.open .faq-body { padding-left: 1.45rem; }
+            nav { display: none; }
+            .hamburger-btn { display: inline-flex; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Animated Floating Botanical Elements -->
+    <div class="ambient-layer" aria-hidden="true">
+        <div class="floater f1">🌿</div>
+        <div class="floater f2">💧</div>
+        <div class="floater f3">🌱</div>
+        <div class="floater f4">🍃</div>
+    </div>
+
+    <div class="content-layer">
+        <div class="top-strip">
+            🌱 AQUA ROOT INNOVATOR • NEEEV Class 11th Startup • Launch ₹1,199 (MRP ₹1,499) • IP65 + Blynk IoT + 3-Day Backup
+        </div>
+
+        <header>
+            <div class="logo">
+                <div class="logo-badge">🌱</div>
+                <div>AQUA ROOT <span>INNOVATOR</span></div>
+            </div>
+            <nav>
+                <a href="#why-ari">Why ARI</a>
+                <a href="#inside-kit">Kit Parts</a>
+                <a href="#specs">Specs</a>
+                <a href="#faq">FAQ</a>
+                <a href="#team">Team</a>
+                <a href="#desk" class="btn-main">Order & Support</a>
+            </nav>
+            <button class="hamburger-btn" id="menuToggleBtn" onclick="toggleMobileMenu()" aria-label="Toggle Menu">☰</button>
+        </header>
+
+        <!-- Mobile Slide-Down Menu -->
+        <div class="mobile-drawer" id="mobileDrawer">
+            <a href="#why-ari" onclick="closeMobileMenu()">Why Aqua Root Innovator?</a>
+            <a href="#inside-kit" onclick="closeMobileMenu()">Complete Hardware & Plumbing Kit</a>
+            <a href="#specs" onclick="closeMobileMenu()">Technical Specifications & Pinout</a>
+            <a href="#faq" onclick="closeMobileMenu()">Frequently Asked Questions</a>
+            <a href="#team" onclick="closeMobileMenu()">Founding C-Suite Team</a>
+            <a href="#desk" onclick="closeMobileMenu()" style="color:var(--green-soft); border-bottom:none;">Order & Official Desk</a>
+        </div>
+
+        <!-- HERO -->
+        <section class="hero">
+            <div>
+                <div class="kicker">Smart Balcony Irrigation & Micro-Climate Care • 6–8 Plants</div>
+                <h1>Healthy Balcony Plants, <span>Even When You’re Away.</span></h1>
+                <p>
+                    Automated need-based drip irrigation for <strong>6 to 8 potted plants</strong> with corrosion-free capacitive soil sensing, DHT11 micro-climate tracking, IP65 two-zone protection, anti-siphon pinhole safety, and instant Blynk smartphone SOS alerts.
+                </p>
+                <div class="hero-btns">
+                    <a href="#desk" class="btn-main">Get Launch Kit • ₹1,199</a>
+                    <button class="btn-sec" onclick="openDemoWithBubbles(this)">🌿 Try Live Demo</button>
+                </div>
+                <div class="stats-row">
+                    <div class="stat"><strong>6–8 Plants</strong><small>8-hole adjustable drip</small></div>
+                    <div class="stat"><strong>3 Days</strong><small>2200mAh Li-ion backup</small></div>
+                    <div class="stat"><strong>IP65 6×4"</strong><small>Dry/Wet two-zone box</small></div>
+                    <div class="stat"><strong>~₹450+</strong><small>~40% unit margin</small></div>
+                </div>
+            </div>
+
+            <div class="visual-card">
+                <div class="visual-top">
+                    <strong style="font-size:0.95rem;">Mini AI Robot OLED (0.96")</strong>
+                    <span class="live-pill">30s AUTO-SLEEP</span>
+                </div>
+                <div class="mini-screen-preview">
+                    <div class="preview-eyes">
+                        <div class="p-eye"></div>
+                        <div class="p-eye"></div>
+                    </div>
+                    <small style="color:var(--muted); font-family:monospace;">Square robot eyes wake on Start (D3) → Live Telemetry</small>
+                </div>
+                <div class="feature-pills">
+                    <div class="f-pill">💧 6× 8-Hole Drip Stakes</div>
+                    <div class="f-pill">🚨 Blynk Tank SOS Alert</div>
+                    <div class="f-pill">🛑 Anti-Siphon Pinhole</div>
+                    <div class="f-pill">📶 WiFiManager Setup</div>
+                </div>
+                <button class="btn-main" style="width:100%; justify-content:center;" onclick="openDemoWithBubbles(this)">
+                    ▶ Open Interactive Hardware Screen
+                </button>
+            </div>
+        </section>
+
+        <!-- NEEEV PROBLEM-SOLUTION IMPACT STRIP -->
+        <div class="impact-strip-wrap reveal-item">
+            <div class="impact-grid">
+                <div class="impact-cell">
+                    <small>Problem</small>
+                    <strong>Vacation & Heat Plant Loss</strong>
+                    <span>Dry pots, uneven hand-watering, and missed schedules stress balcony greenery.</span>
+                </div>
+                <div class="impact-cell">
+                    <small>Solution</small>
+                    <strong>Need-Based Smart Drip + SOS</strong>
+                    <span>Capacitive v1.2 + DHT11 trigger targeted 8-hole drip with Blynk tank alerts.</span>
+                </div>
+                <div class="impact-cell">
+                    <small>Reliability</small>
+                    <strong>IP65 + Anti-Siphon + 3-Day Backup</strong>
+                    <span>Dry/wet isolation, pinhole siphon break, and 18650 Li-ion power continuity.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- WHY AQUA ROOT INNOVATOR (SHIMMER BENTO CARDS) -->
+        <section id="why-ari" class="box-sec">
+            <div class="sec-head">
+                <h2>Why Aqua Root Innovator?</h2>
+                <p>Built to prevent plant death, over-watering, and water wastage during busy days or vacations.</p>
+            </div>
+            <div class="why-bento">
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🤖</div>
+                        <span class="why-tag">OLED UI + D3/D5</span>
+                    </div>
+                    <h3>Robot Eyes OLED + Physical Controls</h3>
+                    <p>0.96" I2C OLED wakes with square robot eyes, shows live readings, sleeps in 30s, and pairs with Master Rocker Switch, Wake (D3), and Instant Water 5s (D5).</p>
+                </div>
+
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🌿</div>
+                        <span class="why-tag">6–8 Potted Plants</span>
+                    </div>
+                    <h3>Custom Drip Flow Per Plant</h3>
+                    <p>5m drip hose, 6 Teflon-sealed T-connectors, and 6 ground stakes with 8-hole adjustable red emitters tailor flow for cactus vs. money plant.</p>
+                </div>
+
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🛡️</div>
+                        <span class="why-tag">IP65 + Zero Siphon</span>
+                    </div>
+                    <h3>Two-Zone Box & Anti-Siphon</h3>
+                    <p>6×4" IP65 box separates dry electronics from wet plumbing, while an in-tank anti-siphon pinhole stops gravity siphoning after pump shutoff.</p>
+                </div>
+
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🔋</div>
+                        <span class="why-tag">Dual Power Mode</span>
+                    </div>
+                    <h3>2200mAh + 3-Day Backup</h3>
+                    <p>3.7V 2200mAh 18650 cell with TP4056 + 5V boost lasts up to 3 days per charge, or run 24×7 plugged into a 5V wall adapter.</p>
+                </div>
+
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🌱</div>
+                        <span class="why-tag">2–3 Yr Lifespan</span>
+                    </div>
+                    <h3>Corrosion-Free Soil & Climate</h3>
+                    <p>Capacitive Soil Moisture v1.2 (2–3 yr life, A0) and DHT11 temp/humidity (D4) track real root hydration and heat evaporation.</p>
+                </div>
+
+                <div class="why-card reveal-item">
+                    <div class="why-top-row">
+                        <div class="why-orb">🚨</div>
+                        <span class="why-tag">Blynk + WiFiManager</span>
+                    </div>
+                    <h3>Zero-Code IoT & SOS Alerts</h3>
+                    <p>Zero-code WiFiManager captive portal connects to Blynk for live soil %, temp, humidity, and instant empty-tank SOS push notifications.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- BENTO HARDWARE & PLUMBING KIT INSPECTOR -->
+        <section id="inside-kit" class="box-sec">
+            <div class="sec-head">
+                <h2>Complete Hardware & Plumbing Kit</h2>
+                <p>Tap any module on the left to inspect its exact pinout, protection, and role inside the system.</p>
+            </div>
+
+            <div class="bento-kit-grid reveal-item">
+                <div class="module-list">
+                    <button class="mod-item active" onclick="showKitPart('box', this)">
+                        <div class="mod-left">
+                            <div class="mod-icon-box">📦</div>
+                            <div>
+                                <span class="mod-title">6×4" IP65 Box & 0.96" OLED</span>
+                                <span class="mod-sub">Two-Zone Isolation + AI Robot Eyes</span>
+                            </div>
+                        </div>
+                        <span class="mod-pin-tag">D1/D2/D3/D5/D6</span>
+                    </button>
+
+                    <button class="mod-item" onclick="showKitPart('sensors', this)">
+                        <div class="mod-left">
+                            <div class="mod-icon-box">🌱</div>
+                            <div>
+                                <span class="mod-title">Capacitive v1.2 + DHT11</span>
+                                <span class="mod-sub">2–3 Yr Soil & Micro-Climate Suite</span>
+                            </div>
+                        </div>
+                        <span class="mod-pin-tag">PIN A0 & D4</span>
+                    </button>
+
+                    <button class="mod-item" onclick="showKitPart('plumbing', this)">
+                        <div class="mod-left">
+                            <div class="mod-icon-box">💧</div>
+                            <div>
+                                <span class="mod-title">5m Hose + 6× 8-Hole Stakes</span>
+                                <span class="mod-sub">Teflon T-Joints + Custom Flow</span>
+                            </div>
+                        </div>
+                        <span class="mod-pin-tag">6–8 PLANTS</span>
+                    </button>
+
+                    <button class="mod-item" onclick="showKitPart('power', this)">
+                        <div class="mod-left">
+                            <div class="mod-icon-box">🔋</div>
+                            <div>
+                                <span class="mod-title">18650 2200mAh + 5V Boost</span>
+                                <span class="mod-sub">Dual Power + 3-Day Backup</span>
+                            </div>
+                        </div>
+                        <span class="mod-pin-tag">3.7V → 5V</span>
+                    </button>
+
+                    <button class="mod-item" onclick="showKitPart('sos', this)">
+                        <div class="mod-left">
+                            <div class="mod-icon-box">🚨</div>
+                            <div>
+                                <span class="mod-title">Float Switch + Anti-Siphon</span>
+                                <span class="mod-sub">Blynk SOS Alert + Zero Leak Guard</span>
+                            </div>
+                        </div>
+                        <span class="mod-pin-tag">PIN D7</span>
+                    </button>
+                </div>
+
+                <div class="inspector-stage" id="kitDetailBox"></div>
+            </div>
+        </section>
+
+        <!-- TECHNICAL SPECIFICATIONS & PINOUT MATRIX -->
+        <section id="specs" class="box-sec">
+            <div class="sec-head">
+                <h2>Technical Specifications & Pinout</h2>
+                <p>Filter by subsystem to inspect exact GPIO pinouts, hardware specs, and unit economics.</p>
+            </div>
+
+            <div class="spec-filter-bar">
+                <button class="spec-tab active" onclick="filterSpecs('all', this)">⚡ All Specs</button>
+                <button class="spec-tab" onclick="filterSpecs('iot', this)">🧠 IoT & Controls</button>
+                <button class="spec-tab" onclick="filterSpecs('sensors', this)">📡 Sensors</button>
+                <button class="spec-tab" onclick="filterSpecs('plumbing', this)">💧 Plumbing & Power</button>
+                <button class="spec-tab" onclick="filterSpecs('economics', this)">📊 Economics</button>
+            </div>
+
+            <div class="circuit-grid" id="circuitSpecsGrid"></div>
+
+            <div class="pinout-quick-bar reveal-item">
+                <div>
+                    <strong style="font-size:0.86rem; color:#ffffff;">Quick Pinout Map:</strong>
+                    <span class="pinout-code" id="pinoutSummaryText">A0: Soil v1.2 | D1: SCL | D2: SDA | D3: Wake Btn | D4: DHT11 | D5: Pump 5s Btn | D6: Relay | D7: Float Switch</span>
+                </div>
+                <button class="s-btn blue" onclick="copyPinoutMap(this)">📋 Copy Pinout</button>
+            </div>
+        </section>
+
+        <!-- FREQUENTLY ASKED QUESTIONS -->
+        <section id="faq" class="box-sec">
+            <div class="sec-head">
+                <h2>Frequently Asked Questions</h2>
+                <p>Click any card to expand answers on plant flow, battery backup, leak safety, and setup.</p>
+            </div>
+            <div class="faq-grid">
+                <div class="faq-card reveal-item">
+                    <button class="faq-trigger" onclick="toggleFaq(this)">
+                        <div class="faq-q-left">
+                            <span class="faq-num">01</span>
+                            <span class="faq-q-text">How does it water Cactus vs. Money Plant differently?</span>
+                        </div>
+                        <span class="faq-chevron">+</span>
+                    </button>
+                    <div class="faq-body">
+                        Each of the 6 ground stakes has an 8-hole adjustable red drip emitter. You can set slow drops for cactus/succulents and higher flow for thirsty plants like money plant or tulsi.
+                    </div>
+                </div>
+
+                <div class="faq-card reveal-item">
+                    <button class="faq-trigger" onclick="toggleFaq(this)">
+                        <div class="faq-q-left">
+                            <span class="faq-num">02</span>
+                            <span class="faq-q-text">How does the Dual Power & 3-Day Backup work?</span>
+                        </div>
+                        <span class="faq-chevron">+</span>
+                    </button>
+                    <div class="faq-body">
+                        It runs 24×7 on a direct 5V wall adapter or uses the internal 18650 3.7V 2200mAh cell (TP4056 + 5V boost) with 30-second OLED auto-sleep for up to 3 days per charge.
+                    </div>
+                </div>
+
+                <div class="faq-card reveal-item">
+                    <button class="faq-trigger" onclick="toggleFaq(this)">
+                        <div class="faq-q-left">
+                            <span class="faq-num">03</span>
+                            <span class="faq-q-text">How does the Anti-Siphon Pinhole prevent leaks?</span>
+                        </div>
+                        <span class="faq-chevron">+</span>
+                    </button>
+                    <div class="faq-body">
+                        An in-tank anti-siphon pinhole breaks gravity siphoning right after the 5V submersible pump turns off, combined with Teflon-taped joints and IP65 two-zone isolation.
+                    </div>
+                </div>
+
+                <div class="faq-card reveal-item">
+                    <button class="faq-trigger" onclick="toggleFaq(this)">
+                        <div class="faq-q-left">
+                            <span class="faq-num">04</span>
+                            <span class="faq-q-text">Do users need coding to set up Wi-Fi or Blynk?</span>
+                        </div>
+                        <span class="faq-chevron">+</span>
+                    </button>
+                    <div class="faq-body">
+                        No coding needed. WiFiManager opens a simple captive portal to connect home Wi-Fi, syncing live soil moisture, temperature, humidity, and tank SOS alerts on Blynk.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ORDER & OFFICIAL DESK -->
+        <section id="desk" class="box-sec">
+            <div class="sec-head">
+                <h2>Order & Official Desk</h2>
+                <p>Use Delivery Desk for orders only; use Official Desk for questions, doubts & improvements.</p>
+            </div>
+
+            <div class="desks-grid">
+                <div class="desk-panel delivery-panel reveal-item">
+                    <div class="price-strip">
+                        <div>
+                            <div class="old-p">MRP ₹1,499</div>
+                            <div class="new-p" id="dynamicPriceText">₹1,199</div>
+                        </div>
+                        <span class="live-pill">LAUNCH OFFER • DELIVERY DESK</span>
+                    </div>
+                    <h3 style="margin-bottom:0.85rem; font-size:1.15rem;">🚚 Order Complete Kit (6–8 Plants)</h3>
+                    <form id="deliveryForm" onsubmit="orderSubmit(event)">
+                        <div class="field">
+                            <label>Full Name *</label>
+                            <input type="text" id="oName" required minlength="2" maxlength="80" placeholder="Your name">
+                        </div>
+                        <div class="field">
+                            <label>Phone / WhatsApp (10+ digits) *</label>
+                            <input type="tel" id="oPhone" required minlength="10" maxlength="16" placeholder="+91 XXXXX XXXXX">
+                        </div>
+                        <div class="field">
+                            <label>Package</label>
+                            <select id="oPack" onchange="updateOrderPricePreview()">
+                                <option value="1 Kit - Launch Offer (₹1,199)" data-total="₹1,199">1 Kit - Launch Offer (₹1,199)</option>
+                                <option value="2 Kits (₹2,398)" data-total="₹2,398">2 Kits (₹2,398)</option>
+                                <option value="5+ Kits (Nursery / Bulk)" data-total="Custom Bulk Quote">5+ Kits (Nursery / Bulk)</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Delivery Address *</label>
+                            <textarea id="oAddr" rows="2" required minlength="8" maxlength="240" placeholder="Full address with city & pincode"></textarea>
+                        </div>
+                        <button type="submit" id="orderSubmitBtn" class="btn-main" style="width:100%; justify-content:center;">Place Order</button>
+                        <span class="desk-note">Delivery desk only: ari.delivery.in@gmail.com • Payment & dispatch verified manually</span>
+                        <div style="text-align:center;">
+                            <button type="button" class="policy-link-btn" onclick="openPolicyModal()">Privacy, Order & Confirmation Notice</button>
+                        </div>
+                        <div class="feedback-box" id="orderFeedback"></div>
+                    </form>
+                </div>
+
+                <div class="desk-panel official-panel reveal-item">
+                    <span class="kicker" style="margin-bottom:0.65rem;">OFFICIAL DESK</span>
+                    <h3 style="margin-bottom:0.4rem; font-size:1.15rem;">💬 Questions, Doubts & Improvements</h3>
+                    <p style="margin-bottom:1.05rem; color:var(--muted); font-size:0.89rem;">Ask any question, share a doubt, or suggest an improvement for Aqua Root Innovator.</p>
+                    <form id="officialForm" onsubmit="officialSubmit(event)">
+                        <div class="field">
+                            <label>Your Name *</label>
+                            <input type="text" id="qName" required minlength="2" maxlength="80" placeholder="Your name">
+                        </div>
+                        <div class="field">
+                            <label>Category</label>
+                            <select id="qType">
+                                <option value="Question / Doubt">Question / Doubt</option>
+                                <option value="Improvement Idea">Improvement Idea</option>
+                                <option value="NEEEV / Partnership">NEEEV / Partnership</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Your Question, Doubt or Improvement *</label>
+                            <textarea id="qMsg" rows="4" required minlength="5" maxlength="800" placeholder="Write your question, doubt, or suggestion..."></textarea>
+                        </div>
+                        <button type="submit" id="officialSubmitBtn" class="btn-sec" style="width:100%; justify-content:center; border-color:var(--green-soft);">Send to Official Desk</button>
+                        <span class="desk-note" style="color:var(--green-soft);">Questions, doubts & improvements: ari.2026.official.in@gmail.com</span>
+                        <div class="feedback-box" id="officialFeedback"></div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOUNDING C-SUITE TEAM -->
+        <section id="team" class="box-sec">
+            <div class="sec-head">
+                <h2>Founding C-Suite Team</h2>
+                <p>Class 11th • NEEEV Startup Challenge</p>
+            </div>
+            <div class="team-row">
+                <div class="t-card reveal-item">
+                    <div class="t-av-wrap"><div class="t-av">L</div></div>
+                    <h4>Lakash</h4>
+                    <span class="t-role">CEO</span>
+                    <p style="font-size:0.8rem; color:var(--muted);">Vision, Master Pitch & Judge Q&A</p>
+                </div>
+                <div class="t-card reveal-item">
+                    <div class="t-av-wrap"><div class="t-av">S</div></div>
+                    <h4>Sahil</h4>
+                    <span class="t-role">COO</span>
+                    <p style="font-size:0.8rem; color:var(--muted);">Hardware Assembly, Sourcing & Testing</p>
+                </div>
+                <div class="t-card reveal-item">
+                    <div class="t-av-wrap"><div class="t-av">D</div></div>
+                    <h4>Depanshu</h4>
+                    <span class="t-role">CFO</span>
+                    <p style="font-size:0.8rem; color:var(--muted);">Costing, Unit Economics & Pricing</p>
+                </div>
+                <div class="t-card reveal-item">
+                    <div class="t-av-wrap"><div class="t-av">A</div></div>
+                    <h4>Aman</h4>
+                    <span class="t-role">CMO</span>
+                    <p style="font-size:0.8rem; color:var(--muted);">Market Research, Sales & Nurseries</p>
+                </div>
+                <div class="t-card reveal-item">
+                    <div class="t-av-wrap"><div class="t-av">M</div></div>
+                    <h4>Manav</h4>
+                    <span class="t-role">CHRO</span>
+                    <p style="font-size:0.8rem; color:var(--muted);">User Manual, CX & Workflow</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <div class="foot-grid">
+                <div>
+                    <div class="logo" style="margin-bottom:0.6rem;"><div class="logo-badge">🌱</div><div>AQUA ROOT <span>INNOVATOR</span></div></div>
+                    <p>Smart IoT Balcony Irrigation & Micro-Climate System for 6–8 potted plants.</p>
+                </div>
+                <div>
+                    <h4>Official Desk (Questions, Doubts & Improvements)</h4>
+                    <a href="mailto:ari.2026.official.in@gmail.com">📧 ari.2026.official.in@gmail.com</a>
+                </div>
+                <div>
+                    <h4>Delivery Desk (Orders) & Instagram</h4>
+                    <a href="mailto:ari.delivery.in@gmail.com">🚚 ari.delivery.in@gmail.com</a><br><br>
+                    <a href="https://www.instagram.com/ARI.Oficial.in" target="_blank" rel="noopener noreferrer">📸 @ARI.Oficial.in</a>
+                </div>
+            </div>
+            <div class="foot-end">© 2026 AQUA ROOT INNOVATOR • All Rights Reserved</div>
+        </footer>
+    </div>
+
+    <!-- LEAF FLOATING BUTTON WITH BUBBLE BURST -->
+    <div class="fab-anchor">
+        <button class="leaf-btn" id="leafFabBtn" onclick="openDemoWithBubbles(this)">🌿 Demo</button>
+    </div>
+
+    <!-- SEPARATE DEMO SCREEN -->
+    <div class="demo-overlay" id="demoScreen" onclick="outsideClose(event)">
+        <div class="demo-box">
+            <div class="demo-head">
+                <div>
+                    <h3 style="font-size:1.15rem;">🌿 Live Hardware Demo & Mini AI Robot</h3>
+                    <small style="color:var(--muted);">Press <strong>OFF/ON</strong> or yellow <strong>START (D3)</strong> for Mini AI Robot Eyes on OLED</small>
+                </div>
+                <button class="x-btn" onclick="closeDemo()">✕ Close</button>
+            </div>
+
+            <div class="sim-bar">
+                <div class="moisture-slider-wrap">
+                    <span>🌱 Soil: <strong id="sliderMoistVal" style="color:#38bdf8;">45%</strong></span>
+                    <input type="range" id="soilSlider" min="5" max="95" value="45" oninput="adjustSoilSlider(this.value)">
+                </div>
+                <div class="sim-actions">
+                    <button class="s-btn" onclick="dryNow()">☀️ Dry Soil (24%)</button>
+                    <button class="s-btn red" onclick="emptyTank()">⚠️ Tank Empty (SOS)</button>
+                    <button class="s-btn blue" onclick="fillTank()">💧 Refill Tank (85%)</button>
+                    <button class="s-btn" onclick="sleepNow()">💤 OLED Sleep (30s)</button>
+                </div>
+            </div>
+
+            <div class="four-cols">
+                <div class="col-card">
+                    <div class="col-title"><span>Water Tank</span><span id="tPct" style="color:#38bdf8;">80%</span></div>
+                    <div class="tank-shell">
+                        <div class="tank-lvl" id="tBar" style="height:80%;"></div>
+                        <div class="fl-badge">D7</div>
+                        <div class="pmp-badge" id="pBadge">PUMP</div>
+                    </div>
+                    <div style="text-align:center; font-size:0.72rem; color:var(--muted); margin-top:0.4rem;">
+                        Anti-Siphon Pinhole • Float: <strong id="flTxt" style="color:#22c55e;">OK</strong>
+                    </div>
+                </div>
+
+                <div class="col-card" style="background:#132138;">
+                    <div class="col-title"><span>IP65 Box (6×4")</span><span style="color:#4ade80;">MINI AI BOT</span></div>
+                    <div class="box-body">
+                        <div style="display:flex; justify-content:space-between; font-size:0.68rem; font-weight:800; margin-bottom:0.45rem;">
+                            <span>AQUA ROOT</span><span>IP65</span>
+                        </div>
+                        <div class="oled-box" id="oledView"></div>
+                        <div class="ctrl-row">
+                            <div class="c-cell"><button class="sw-pwr" id="pwrSw" onclick="swPower()">OFF</button><span>POWER</span></div>
+                            <div class="c-cell"><button class="btn-rnd y-rnd" onclick="wakeRobot()"></button><span>START (D3)</span></div>
+                            <div class="c-cell"><button class="btn-rnd b-rnd" onclick="runPump5s()"></button><span>5s (D5)</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-card">
+                    <div class="col-title"><span>Plant</span><span id="rTxt" style="color:#64748b;">D6: OFF</span></div>
+                    <div class="pl-center">
+                        <div class="hose-bar" id="hBar"></div>
+                        <div class="drp" id="dIcon">💧</div>
+                        <div class="pl-ico" id="plIcon">🌿</div>
+                        <div class="pot-box"><span>SOIL (A0)</span><strong id="mPot">45%</strong></div>
+                    </div>
+                    <div style="text-align:center; font-size:0.72rem; color:var(--muted); margin-top:0.4rem;">8-Hole Adjustable Emitter</div>
+                </div>
+
+                <div class="col-card">
+                    <div class="col-title"><span>Blynk App</span><span id="aState" style="color:#64748b;">OFFLINE</span></div>
+                    <div class="app-box">
+                        <div class="sos-box" id="sosBox">🚨 SOS: Water Reservoir Empty!</div>
+                        <div class="a-line"><span>Soil</span><strong id="aM">--%</strong></div>
+                        <div class="a-line"><span>Temp</span><strong id="aT">--°C</strong></div>
+                        <div class="a-line"><span>Humidity</span><strong id="aH">--%</strong></div>
+                        <div class="a-line"><span>Tank</span><strong id="aW">--</strong></div>
+                        <button class="s-btn blue" style="width:100%; margin-top:0.3rem;" onclick="runPump5s()">📱 Water (5s)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRIVACY & ORDER POLICY MODAL -->
+    <div class="demo-overlay" id="policyModal" onclick="policyOutsideClose(event)">
+        <div class="policy-box">
+            <div class="demo-head">
+                <h3 style="font-size:1.1rem;">Privacy, Order & Confirmation Notice</h3>
+                <button class="x-btn" onclick="closePolicyModal()">✕ Close</button>
+            </div>
+            <p style="font-size:0.88rem; color:#cbd5e1; margin-bottom:0.75rem;">
+                <strong>1. Data Usage:</strong> Details entered in the Delivery or Official forms are used solely to prepare order drafts or respond to your questions and improvement ideas.
+            </p>
+            <p style="font-size:0.88rem; color:#cbd5e1; margin-bottom:0.75rem;">
+                <strong>2. Manual Verification:</strong> Because this is a static frontend storefront without an automated payment gateway, pricing totals and order availability are confirmed directly via our Delivery Desk (<span style="color:var(--sky-soft);">ari.delivery.in@gmail.com</span>).
+            </p>
+            <p style="font-size:0.88rem; color:#cbd5e1;">
+                <strong>3. Official Inquiries:</strong> Questions, technical doubts, and feedback go to <span style="color:var(--green-soft);">ari.2026.official.in@gmail.com</span>.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Security Helper: HTML Escaping
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, function(ch) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[ch];
+            });
+        }
+
+        // Mobile Drawer Toggle
+        function toggleMobileMenu() {
+            document.getElementById('mobileDrawer').classList.toggle('open');
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('mobileDrawer').classList.remove('open');
+        }
+
+        // Scroll-Reveal Observer
+        function initScrollReveal() {
+            const items = document.querySelectorAll('.reveal-item');
+            if (!('IntersectionObserver' in window)) {
+                items.forEach(el => el.classList.add('visible'));
+                return;
+            }
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.12 });
+
+            items.forEach(el => observer.observe(el));
+        }
+
+        // Bento Kit Inspector Data
+        const kitInfo = {
+            box: {
+                icon: "📦",
+                badge: "CORE CONTROLLER & UI",
+                pin: "NodeMCU • D1/D2/D3/D5/D6",
+                title: "6×4\" IP65 Box & 0.96\" OLED",
+                desc: "Two-zone dry/wet isolation keeps NodeMCU ESP8266 & 5V relay (D6) safe inside, while OLED wakes with square robot eyes on D3 and auto-sleeps after 30s.",
+                stat1Label: "Physical Controls",
+                stat1Val: "Master Switch + D3 Wake + D5 5s Pump",
+                stat2Label: "Enclosure Protection",
+                stat2Val: "IP65 Waterproof Two-Zone PVC"
+            },
+            sensors: {
+                icon: "🌱",
+                badge: "PRECISION SENSING SUITE",
+                pin: "Analog A0 • Digital D4",
+                title: "Capacitive Soil v1.2 & DHT11",
+                desc: "Corrosion-free capacitive soil moisture sensor (2–3 year lifespan) pairs with DHT11 ambient temperature & humidity tracking to measure evaporation.",
+                stat1Label: "Sensor Lifespan",
+                stat1Val: "2–3 Years (Zero Electrolysis Rust)",
+                stat2Label: "Climate Telemetry",
+                stat2Val: "Live Soil % + Temp °C + Humidity %"
+            },
+            plumbing: {
+                icon: "💧",
+                badge: "MULTI-PLANT DRIP NETWORK",
+                pin: "6 to 8 Potted Plants",
+                title: "5m Hose + 6× T-Joints + 6× 8-Hole Stakes",
+                desc: "4mm/6mm flexible drip hose with Teflon-taped barbed T-connectors and 6 adjustable 8-hole red drip emitters customize flow for Cactus vs. Money Plant.",
+                stat1Label: "Flow Customization",
+                stat1Val: "8-Hole Adjustable Red Drip Emitters",
+                stat2Label: "Joint Sealing",
+                stat2Val: "Barbed T-Joints + Teflon Leak Guard"
+            },
+            power: {
+                icon: "🔋",
+                badge: "DUAL POWER ARCHITECTURE",
+                pin: "18650 2200mAh + 5V Boost",
+                title: "3.7V Li-ion Backup + Direct 5V Wall Support",
+                desc: "Internal 18650 3.7V 2200mAh rechargeable cell with TP4056 + 5V boost lasts up to 3 days per charge, or run 24×7 plugged into any 5V phone charger.",
+                stat1Label: "Battery Runtime",
+                stat1Val: "Up to 3 Days Per Charge",
+                stat2Label: "Charging Port",
+                stat2Val: "External USB + 24×7 Wall Mode"
+            },
+            sos: {
+                icon: "🚨",
+                badge: "SAFETY & SMART ALERTS",
+                pin: "Float Switch D7 • Blynk SOS",
+                title: "Water Level Float Switch + Anti-Siphon Pinhole",
+                desc: "Monitors reservoir water level for instant Blynk smartphone SOS push notifications and uses an in-tank anti-siphon pinhole to stop gravity siphoning.",
+                stat1Label: "Reservoir Alert",
+                stat1Val: "Instant Blynk Push SOS (No Buzzers)",
+                stat2Label: "Siphon Protection",
+                stat2Val: "In-Tank Vacuum-Break Pinhole"
+            }
+        };
+
+        function showKitPart(key, el) {
+            document.querySelectorAll('.mod-item').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            const item = kitInfo[key];
+            document.getElementById('kitDetailBox').innerHTML = `
+                <div class="stage-anim-wrap">
+                    <div class="stage-top-meta">
+                        <span class="stage-badge">${item.badge}</span>
+                        <span class="stage-pin">${item.pin}</span>
+                    </div>
+                    <div class="stage-hero-row">
+                        <div class="stage-big-ico">${item.icon}</div>
+                        <h3>${item.title}</h3>
+                    </div>
+                    <p class="stage-desc">${item.desc}</p>
+                    <div class="stage-highlights">
+                        <div class="hi-pill">
+                            <small>${item.stat1Label}</small>
+                            <strong>${item.stat1Val}</strong>
+                        </div>
+                        <div class="hi-pill">
+                            <small>${item.stat2Label}</small>
+                            <strong>${item.stat2Val}</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="stage-footer-bar">
+                    <small style="color:var(--muted);">Want to see this live in action?</small>
+                    <button class="btn-sec" style="padding:0.5rem 0.95rem; font-size:0.82rem;" onclick="openDemoWithBubbles(this)">
+                        🌿 Open Live Simulator →
+                    </button>
+                </div>
+            `;
+        }
+
+        // Circuit Specs Matrix Data & Filter
+        const specsData = [
+            {
+                cat: "iot",
+                title: "Microcontroller & IoT",
+                pin: "ESP8266 Wi-Fi",
+                desc: "NodeMCU ESP8266 (Wi-Fi) • Blynk IoT Mobile App & Cloud • WiFiManager Captive Portal for zero-code onboarding."
+            },
+            {
+                cat: "sensors",
+                title: "Sensors Suite",
+                pin: "A0 • D4 • D7",
+                desc: "Capacitive Soil Moisture v1.2 (Pin A0, 2–3 yr life) • DHT11 Temp/Humidity (Pin D4) • Float Water Switch (Pin D7)."
+            },
+            {
+                cat: "iot",
+                title: "OLED & Physical Controls",
+                pin: "D1 • D2 • D3 • D5",
+                desc: "0.96\" I2C OLED (SDA→D2, SCL→D1, 30s Auto-Sleep) • Master Rocker Switch • Wake Button (D3→GND) • Instant Water 5s Button (D5→GND)."
+            },
+            {
+                cat: "plumbing",
+                title: "Actuator & Drip Kit",
+                pin: "Relay D6 • 6–8 Pots",
+                desc: "5V 1-Channel Relay (Pin D6) + 5V Submersible DC Pump • 5m 4mm/6mm Drip Hose • 6× Barbed T-Connectors (Teflon taped) • 6× Ground Stakes with 8-Hole Adjustable Red Emitters • Anti-Siphon Pinhole."
+            },
+            {
+                cat: "plumbing",
+                title: "Power & IP65 Casing",
+                pin: "3.7V / 5V Dual",
+                desc: "18650 3.7V 2200mAh Cell + TP4056 & 5V Boost (3-day backup) + Direct 5V Wall Adapter • 6×4\" IP65 Waterproof PVC Box (Two-Zone Dry/Wet Isolation)."
+            },
+            {
+                cat: "economics",
+                title: "Pricing & Unit Economics",
+                pin: "~40% Margin",
+                desc: "Prototype Cost: ₹720–₹780 • 100+ Mass Cost: ~₹520 • MRP: ₹1,499 • Launch Offer: ₹1,199 • Net Margin: ~₹450+ per kit (Sourced from Old Lajpat Rai / Chandni Chowk, Delhi)."
+            }
+        ];
+
+        function filterSpecs(cat, btn) {
+            document.querySelectorAll('.spec-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            const list = cat === 'all' ? specsData : specsData.filter(s => s.cat === cat);
+            document.getElementById('circuitSpecsGrid').innerHTML = list.map(item => `
+                <div class="circuit-card reveal-item visible">
+                    <div class="circuit-head">
+                        <div class="circuit-title">
+                            <span class="pulse-dot"></span>
+                            <span>${item.title}</span>
+                        </div>
+                        <span class="gpio-chip">${item.pin}</span>
+                    </div>
+                    <div class="circuit-body">${item.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        function copyPinoutMap(btn) {
+            const text = document.getElementById('pinoutSummaryText').innerText;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const orig = btn.innerText;
+                    btn.innerText = '✓ Copied';
+                    setTimeout(() => { btn.innerText = orig; }, 1800);
+                });
+            }
+        }
+
+        function toggleFaq(btn) {
+            btn.parentElement.classList.toggle('open');
+        }
+
+        // Bubble Burst Animation when Leaf / Demo Button is Pressed
+        function spawnBubblesFromLeaf(sourceEl) {
+            const target = sourceEl || document.getElementById('leafFabBtn');
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            const originX = rect.left + rect.width / 2;
+            const originY = rect.top + rect.height / 2;
+
+            const count = 16;
+            for (let i = 0; i < count; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble-pop';
+                const size = Math.floor(Math.random() * 14) + 8;
+                const bx = (Math.random() - 0.5) * 140;
+                const by = -(Math.random() * 115 + 48);
+                const delay = i * 32;
+
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.left = (originX - size / 2 + (Math.random() - 0.5) * 26) + 'px';
+                bubble.style.top = (originY - size / 2) + 'px';
+                bubble.style.setProperty('--bx', bx + 'px');
+                bubble.style.setProperty('--by', by + 'px');
+                bubble.style.animationDelay = delay + 'ms';
+
+                document.body.appendChild(bubble);
+                setTimeout(() => bubble.remove(), 1080 + delay);
+            }
+        }
+
+        function openDemoWithBubbles(btn) {
+            spawnBubblesFromLeaf(btn);
+            setTimeout(() => {
+                document.getElementById('demoScreen').classList.add('show');
+                document.body.style.overflow = 'hidden';
+                if (pwr && oled) {
+                    robotMood = 'boot';
+                    drawDemo();
+                    clearTimeout(bootRef);
+                    bootRef = setTimeout(() => {
+                        if (pwr && oled && !pumping) {
+                            robotMood = tank <= 15 ? 'sos' : (moist < 30 ? 'curious' : 'normal');
+                            drawDemo();
+                        }
+                    }, 2200);
+                }
+            }, 340);
+        }
+
+        function closeDemo() {
+            document.getElementById('demoScreen').classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
+        function outsideClose(e) {
+            if (e.target.id === 'demoScreen') closeDemo();
+        }
+
+        function openPolicyModal() {
+            document.getElementById('policyModal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePolicyModal() {
+            document.getElementById('policyModal').classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
+        function policyOutsideClose(e) {
+            if (e.target.id === 'policyModal') closePolicyModal();
+        }
+
+        // Hardware Simulator & Mini AI Robot Engine
+        let pwr = false, oled = false, pumping = false;
+        let robotMood = 'normal'; // 'boot' | 'curious' | 'happy' | 'sos' | 'normal'
+        let moist = 45, temp = 29, hum = 56, tank = 80;
+        let sleepRef = null, bootRef = null, pumpInterval = null, pumpTimeout = null;
+
+        function clearAllSimTimers() {
+            clearTimeout(sleepRef);
+            clearTimeout(bootRef);
+            clearInterval(pumpInterval);
+            clearTimeout(pumpTimeout);
+        }
+
+        function swPower() {
+            pwr = !pwr;
+            const b = document.getElementById('pwrSw');
+            if (pwr) {
+                b.innerText = 'ON';
+                b.classList.add('on');
+                bootRobotFace();
+            } else {
+                b.innerText = 'OFF';
+                b.classList.remove('on');
+                pumping = false;
+                oled = false;
+                robotMood = 'normal';
+                clearAllSimTimers();
+                drawDemo();
+            }
+        }
+
+        function wakeRobot() {
+            if (!pwr) {
+                pwr = true;
+                const b = document.getElementById('pwrSw');
+                b.innerText = 'ON';
+                b.classList.add('on');
+            }
+            bootRobotFace();
+        }
+
+        function bootRobotFace() {
+            clearTimeout(bootRef);
+            clearTimeout(sleepRef);
+            oled = true;
+            robotMood = 'boot';
+            drawDemo();
+
+            bootRef = setTimeout(() => {
+                if (pwr && oled) {
+                    robotMood = tank <= 15 ? 'sos' : (pumping ? 'happy' : (moist < 30 ? 'curious' : 'normal'));
+                    drawDemo();
+                }
+            }, 2400);
+
+            sleepRef = setTimeout(() => {
+                if (pwr && !pumping) {
+                    oled = false;
+                    drawDemo();
+                }
+            }, 30000);
+        }
+
+        function adjustSoilSlider(val) {
+            moist = parseInt(val, 10);
+            document.getElementById('sliderMoistVal').innerText = moist + '%';
+            if (pwr && oled && !pumping && robotMood !== 'boot' && tank > 15) {
+                robotMood = moist < 30 ? 'curious' : 'normal';
+            }
+            drawDemo();
+            if (moist < 28 && pwr && tank > 10 && !pumping) {
+                setTimeout(runPump5s, 450);
+            }
+        }
+
+        function runPump5s() {
+            if (!pwr) return alert("Turn ON POWER or press START first.");
+            if (tank <= 10) {
+                robotMood = 'sos';
+                drawDemo();
+                return alert("🚨 Tank Empty! Refill water first.");
+            }
+            if (pumping) return;
+
+            clearInterval(pumpInterval);
+            clearTimeout(pumpTimeout);
+            clearTimeout(sleepRef);
+
+            pumping = true;
+            oled = true;
+            robotMood = 'happy';
+            drawDemo();
+
+            pumpInterval = setInterval(() => {
+                if (moist < 85 && tank > 10) {
+                    moist = Math.min(85, moist + 4);
+                    tank = Math.max(10, tank - 2);
+                    document.getElementById('soilSlider').value = moist;
+                    document.getElementById('sliderMoistVal').innerText = moist + '%';
+                    drawDemo();
+                }
+            }, 600);
+
+            pumpTimeout = setTimeout(() => {
+                clearInterval(pumpInterval);
+                pumping = false;
+                robotMood = tank <= 15 ? 'sos' : (moist < 30 ? 'curious' : 'normal');
+                drawDemo();
+
+                sleepRef = setTimeout(() => {
+                    if (pwr && !pumping) {
+                        oled = false;
+                        drawDemo();
+                    }
+                }, 30000);
+            }, 3600);
+        }
+
+        function dryNow() {
+            moist = 24;
+            temp = 34;
+            hum = 40;
+            document.getElementById('soilSlider').value = moist;
+            document.getElementById('sliderMoistVal').innerText = moist + '%';
+            if (pwr && oled && !pumping && robotMood !== 'boot') robotMood = 'curious';
+            drawDemo();
+            if (pwr && tank > 10) {
+                setTimeout(runPump5s, 450);
+            }
+        }
+
+        function emptyTank() {
+            clearInterval(pumpInterval);
+            clearTimeout(pumpTimeout);
+            tank = 8;
+            pumping = false;
+            robotMood = 'sos';
+            if (pwr) oled = true;
+            drawDemo();
+        }
+
+        function fillTank() {
+            tank = 85;
+            if (robotMood === 'sos') robotMood = moist < 30 ? 'curious' : 'normal';
+            drawDemo();
+        }
+
+        function sleepNow() {
+            if (!pwr) return;
+            pumping = false;
+            oled = false;
+            clearTimeout(bootRef);
+            clearTimeout(sleepRef);
+            drawDemo();
+        }
+
+        function drawDemo() {
+            const low = tank <= 15;
+            if (low && pwr && oled && !pumping && robotMood !== 'boot') {
+                robotMood = 'sos';
+            } else if (!low && robotMood === 'sos') {
+                robotMood = moist < 30 ? 'curious' : 'normal';
+            }
+
+            const bar = document.getElementById('tBar');
+            bar.style.height = tank + '%';
+            bar.style.background = low ? '#ef4444' : 'linear-gradient(180deg, #38bdf8, #0284c7)';
+            document.getElementById('tPct').innerText = tank + '%';
+            const fl = document.getElementById('flTxt');
+            fl.innerText = low ? 'SOS' : 'OK';
+            fl.style.color = low ? '#ef4444' : '#22c55e';
+
+            const pb = document.getElementById('pBadge');
+            pumping ? pb.classList.add('pmp-on') : pb.classList.remove('pmp-on');
+
+            document.getElementById('mPot').innerText = moist + '%';
+            document.getElementById('sliderMoistVal').innerText = moist + '%';
+            const pl = document.getElementById('plIcon');
+            pl.innerText = moist < 30 ? '🥀' : '🌿';
+            pl.style.transform = pumping ? 'scale(1.06)' : 'scale(1)';
+
+            const rTxt = document.getElementById('rTxt');
+            rTxt.innerText = pumping ? 'D6: ON' : 'D6: OFF';
+            rTxt.style.color = pumping ? '#38bdf8' : '#64748b';
+            document.getElementById('hBar').classList.toggle('on', pumping);
+            document.getElementById('dIcon').classList.toggle('on', pumping);
+
+            const ov = document.getElementById('oledView');
+            if (!pwr) {
+                ov.innerHTML = `<span style="color:#334155; font-family:monospace; font-size:0.7rem;">[ POWER OFF ]</span>`;
+            } else if (!oled) {
+                ov.innerHTML = `<span style="color:#475569; font-family:monospace; font-size:0.7rem;">[ SLEEP (30s) • PRESS D3 ]</span>`;
+            } else if (robotMood === 'boot' || robotMood === 'happy' || robotMood === 'sos' || robotMood === 'curious') {
+                const moodClass = robotMood === 'happy'
+                    ? 'robot-happy'
+                    : (robotMood === 'sos' ? 'robot-sos' : (robotMood === 'curious' ? 'robot-curious' : ''));
+                const mouthText = robotMood === 'happy'
+                    ? '◡ WATERING PLANTS...'
+                    : (robotMood === 'sos' ? '! SOS: TANK EMPTY !' : (robotMood === 'curious' ? '? DRY SOIL DETECTED' : '• AI BOT WAKING UP...'));
+                ov.innerHTML = `
+                    <div class="robot-stage ${moodClass}">
+                        <div class="sq-eyes">
+                            <div class="sq-eye"></div>
+                            <div class="sq-eye"></div>
+                        </div>
+                        <div class="robot-mouth">${mouthText}</div>
+                    </div>
+                `;
+            } else {
+                ov.innerHTML = `
+                    <div class="oled-txt">
+                        <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #0284c7; font-size:0.65rem; color:#7dd3fc; margin-bottom:3px; padding-bottom:2px;">
+                            <span>AI:READY</span><span>${pumping ? 'PUMP:ON' : 'AUTO'}</span>
+                        </div>
+                        <div>SOIL : <b>${moist}%</b></div>
+                        <div>TEMP : ${temp}C | HUM:${hum}%</div>
+                        <div>TANK : <b style="color:${low?'#ef4444':'#22c55e'}">${low?'EMPTY':'OK'}</b></div>
+                    </div>
+                `;
+            }
+
+            const st = document.getElementById('aState');
+            const sb = document.getElementById('sosBox');
+            if (!pwr) {
+                st.innerText = 'OFFLINE'; st.style.color = '#64748b';
+                document.getElementById('aM').innerText = '--%';
+                document.getElementById('aT').innerText = '--°C';
+                document.getElementById('aH').innerText = '--%';
+                document.getElementById('aW').innerText = '--';
+                sb.style.display = 'none';
+            } else {
+                st.innerText = 'ONLINE'; st.style.color = '#4ade80';
+                document.getElementById('aM').innerText = moist + '%';
+                document.getElementById('aT').innerText = temp + '°C';
+                document.getElementById('aH').innerText = hum + '%';
+                document.getElementById('aW').innerText = low ? 'EMPTY (SOS)' : tank + '%';
+                sb.style.display = low ? 'block' : 'none';
+            }
+        }
+
+        // Order Price Preview & Cooldown Protection
+        let lastOrderTime = 0;
+        let lastOfficialTime = 0;
+        const SUBMIT_COOLDOWN_MS = 8000;
+
+        function updateOrderPricePreview() {
+            const sel = document.getElementById('oPack');
+            const opt = sel.options[sel.selectedIndex];
+            document.getElementById('dynamicPriceText').innerText = opt.getAttribute('data-total') || '₹1,199';
+        }
+
+        function setBtnCooldown(btn, ms) {
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Sent • Wait 8s...';
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }, ms);
+        }
+
+        function renderFallbackBox(boxId, toEmail, plainSummary) {
+            const box = document.getElementById(boxId);
+            const encodedId = encodeURIComponent(plainSummary);
+            box.innerHTML = `
+                <div><strong>Draft prepared for:</strong> ${escapeHTML(toEmail)}</div>
+                <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">If your mail app didn't open automatically, copy the summary below:</div>
+                <div class="feedback-pre">${escapeHTML(plainSummary)}</div>
+                <button type="button" class="s-btn blue" data-summary="${encodedId}" onclick="copyDraftFromBtn(this)">📋 Copy Summary</button>
+            `;
+            box.classList.add('show');
+        }
+
+        function copyDraftFromBtn(btn) {
+            const text = decodeURIComponent(btn.getAttribute('data-summary') || '');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const prev = btn.innerText;
+                    btn.innerText = '✓ Copied!';
+                    setTimeout(() => { btn.innerText = prev; }, 1600);
+                });
+            }
+        }
+
+        function orderSubmit(e) {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastOrderTime < SUBMIT_COOLDOWN_MS) return;
+
+            const n = document.getElementById('oName').value.trim();
+            const ph = document.getElementById('oPhone').value.trim();
+            const pk = document.getElementById('oPack').value.trim();
+            const ad = document.getElementById('oAddr').value.trim();
+            const digitsOnly = ph.replace(/\D/g, '');
+
+            if (n.length < 2 || digitsOnly.length < 10 || ad.length < 8) {
+                alert("Please enter valid name, at least 10-digit phone number, and complete delivery address.");
+                return;
+            }
+
+            lastOrderTime = now;
+            setBtnCooldown(document.getElementById('orderSubmitBtn'), SUBMIT_COOLDOWN_MS);
+
+            const summary = `Name: ${n}\nPhone: ${ph}\nPack: ${pk}\nAddress: ${ad}\nNote: Manual confirmation via ari.delivery.in@gmail.com`;
+            renderFallbackBox('orderFeedback', 'ari.delivery.in@gmail.com', summary);
+
+            window.location.href = `mailto:ari.delivery.in@gmail.com?subject=${encodeURIComponent('Order: ' + pk + ' - ' + n)}&body=${encodeURIComponent(summary)}`;
+        }
+
+        function officialSubmit(e) {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastOfficialTime < SUBMIT_COOLDOWN_MS) return;
+
+            const n = document.getElementById('qName').value.trim();
+            const tp = document.getElementById('qType').value.trim();
+            const mg = document.getElementById('qMsg').value.trim();
+
+            if (n.length < 2 || mg.length < 5) {
+                alert("Please enter your name and a clear question, doubt, or improvement note.");
+                return;
+            }
+
+            lastOfficialTime = now;
+            setBtnCooldown(document.getElementById('officialSubmitBtn'), SUBMIT_COOLDOWN_MS);
+
+            const summary = `From: ${n}\nCategory: ${tp}\n\nMessage:\n${mg}`;
+            renderFallbackBox('officialFeedback', 'ari.2026.official.in@gmail.com', summary);
+
+            window.location.href = `mailto:ari.2026.official.in@gmail.com?subject=${encodeURIComponent(tp + ' - ' + n)}&body=${encodeURIComponent(summary)}`;
+        }
+
+        showKitPart('box', document.querySelector('.mod-item'));
+        filterSpecs('all', document.querySelector('.spec-tab'));
+        updateOrderPricePreview();
+        initScrollReveal();
+        drawDemo();
+    </script>
+</body>
+</html>
